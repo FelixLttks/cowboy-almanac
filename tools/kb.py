@@ -91,7 +91,7 @@ def reddit_url(i):
 
 def load_sources():
     """Everything downloaded, in one shape. Foreign texts carry their English version as text."""
-    out, english, titles = {}, load("english.json", {}), {}
+    out, english, titles, urls = {}, load("english.json", {}), {}, {}
 
     def put(s):
         if s["id"] in english:
@@ -107,10 +107,11 @@ def load_sources():
     for p in lines("submission"):
         i = f"reddit/{p['id']}"
         titles[i] = html.unescape(p["title"])
+        # copied by hand from a list page, which does not show the id
+        urls.setdefault(i, reddit_url(i) if not p.get("_meta", {}).get("no_id")
+                        else "https://www.reddit.com/r/cowboybikes/search/?q=" + urllib.parse.quote(p["title"]))
         put({"id": i, "kind": "community", "title": titles[i], "author": p.get("author"), "date": day(p["created_utc"]),
-             "thread": i, "url": reddit_url(i) if not p.get("_meta", {}).get("no_id")
-             # copied by hand from a list page, which does not show the id
-             else "https://www.reddit.com/r/cowboybikes/search/?q=" + urllib.parse.quote(p["title"]),
+             "thread": i, "url": urls[i],
              "text": f"{p['title']}\n\n{p.get('selftext') or ''}".strip()})
     for c in lines("comment"):
         if c["body"] in ("[deleted]", "[removed]"):
@@ -118,7 +119,9 @@ def load_sources():
         post = c["link_id"].split("_")[-1]
         put({"id": f"reddit/{post}/{c['id']}", "kind": "community", "title": titles.get(f"reddit/{post}"),
              "author": c.get("author"), "date": day(c["created_utc"]), "thread": f"reddit/{post}", "text": c["body"],
-             "url": reddit_url(f"reddit/{post}/{c['id']}")})
+             # a comment copied by hand has no id of its own either: link to its thread
+             "url": urls.get(f"reddit/{post}", reddit_url(f"reddit/{post}")) if c.get("_meta", {}).get("pasted_by_owner")
+             else reddit_url(f"reddit/{post}/{c['id']}")})
     # posts that facts rest on but whose text is not here: title, date and a number instead of the author's name
     for i, (title, date, author, *url) in load("reddit.json", {}).items():
         put({"id": i, "kind": "community", "title": title, "author": author, "date": date, "text": "",

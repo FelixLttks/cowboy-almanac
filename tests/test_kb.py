@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "site")]
 import build as site  # noqa: E402
 import gaps  # noqa: E402
 import kb as store  # noqa: E402
+import paste  # noqa: E402
 import web  # noqa: E402
 
 KB = store.KB()
@@ -98,6 +99,72 @@ class Facts(unittest.TestCase):
         self.assertEqual(gaps.months(full, "2025-12"), [])
         thin = [s for s in full if not s["date"].startswith("2025-05")] + [{"id": "reddit/x", "date": "2026-02-01"}]
         self.assertEqual([g["month"] for g in gaps.months(thin, "2026-03")], ["2025-05", "2026-01", "2026-02", "2026-03"])
+
+    def test_copied_threads(self):
+        page = """jump to content
+this post was submitted on 02 Apr 2026
+cowboybikes
+7
+
+Bike is deadCowboy 3 (self.cowboybikes)
+
+submitted 8 months ago * by someone
+
+It does not start.
+
+    3 commentssharesavehidereportcrosspost
+
+all 3 comments
+sorted by: best
+
+[–]helper[S] 2 points 10 days ago*
+
+Pull the battery.
+
+Wait 10 s.
+
+    permalinkembedsavereportreply
+
+[–][deleted] 4 months ago
+
+[removed]
+
+[–]other 1 point 8 months ago
+
+Same here
+
+    permalinkembedsaveparentreportreply
+
+    about
+"""
+        now = 1798066800  # 23 December 2026
+        [(post, comments)] = list(paste.threads(page, now))
+        self.assertEqual((post["title"], post["author"], post["selftext"], post["num_comments"]),
+                         ("Bike is dead", "someone", "It does not start.", 3))
+        self.assertEqual([c["body"] for c in comments], ["Pull the battery.\n\nWait 10 s.", "Same here"])
+        self.assertEqual(comments[0]["created_utc"], now - 10 * 86400)
+        self.assertTrue(all(c["created_utc"] >= post["created_utc"] for c in comments))
+
+    def test_copied_search_results(self):
+        page = """links from: all time
+
+Bike is dead
+3 points 15 comments submitted 9 months ago by someone to r/cowboybikes
+
+It does not start.
+
+I tried twice.
+more
+Any tipsCowboy 4 ST
+1 point 1 comment submitted 2 years ago by other to r/cowboybikes
+
+https://www.reddit.com/gallery/1abcde
+π jump to content
+something else"""
+        posts = list(paste.results(page, 1798066800))
+        self.assertEqual([(p["title"], p["author"], p["num_comments"], p["selftext"]) for p in posts],
+                         [("Bike is dead", "someone", 15, "It does not start.\n\nI tried twice."),
+                          ("Any tips", "other", 1, "https://www.reddit.com/gallery/1abcde")])
 
     @needs_originals
     def test_missing_details_are_noticed(self):

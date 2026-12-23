@@ -25,6 +25,7 @@ The quote is checked against the original text, which has to be in `raw/` (see b
 The original posts and documents belong to their authors, so they are not in this repository. To check quotes or read new threads, put them here:
 
 - `raw/reddit/*_submission.jsonl` and `raw/reddit/*_comment.jsonl`: one Reddit object per line, as [Arctic Shift](https://github.com/ArthurHeitmann/arctic_shift) exports them. The history up to 2025 is in the two `cowboybikes` files of [this torrent](https://academictorrents.com/details/3e3f64dee22dc304cdd2546254ca1f8e8ae542b4).
+- Threads copied by hand: open one on old.reddit.com, press Ctrl+A and Ctrl+C, paste it into a text file and run `uv run tools/paste.py FILE --save`. Many threads can be in one file.
 - Documents: the path is the `file` of each entry in `data/sources.json`. A new document needs an entry there.
 - `data/english.json` (not in Git): English versions of foreign posts, by source id.
 
