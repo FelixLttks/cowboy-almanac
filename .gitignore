@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+# built by site/build.py
+_site/
+# downloaded and built by tools/kb.py setup
+db/
+models/
+# other people's texts: keep local
+raw/
+data/english.json

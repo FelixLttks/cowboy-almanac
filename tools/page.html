@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cowboy Almanac</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f4f4f4);--soft:light-dark(#5f5f5f,#a8a8a8);--line:light-dark(#dedede,#333);--fill:light-dark(#f1f1f1,#222);--red:light-dark(#d0103f,#ff6d8d)}
+html{scrollbar-gutter:stable}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:46rem;padding:0 16px 5rem;background:var(--bg);color:var(--ink);font:17px/1.5 "Helvetica Neue",Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+header{position:sticky;top:0;z-index:1;background:var(--bg);padding:clamp(12px,3vh,28px) 8px 0;margin:0 -8px}
+input[type=search]{width:100%;font:inherit;font-size:clamp(22px,5vw,32px);font-weight:600;letter-spacing:-.01em;padding:.35em 0;border:0;border-bottom:3px solid var(--ink);border-radius:0;background:none;color:inherit;outline:0;appearance:none}
+input[type=search]:focus{border-color:var(--red)}
+input::placeholder{color:var(--soft);opacity:1;font-weight:400}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:44px;font-size:14px;color:var(--soft)}
+label{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;flex:none}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#tags{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 12px;margin:0 -4px;scrollbar-width:none}
+#tags:empty{display:none}
+.tag{flex:none;font-size:14px;min-height:34px;padding:0 12px;border-radius:17px;background:var(--fill)}
+.tag[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tag small{font-size:13px;color:var(--soft)}
+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:15px 0}
+summary::-webkit-details-marker{display:none}
+summary:hover b,.go:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+summary b{display:block;font-weight:500;font-size:18px;line-height:1.42}
+.meta{font-size:14px;color:var(--soft)}
+.meta .yes{color:var(--ink);font-weight:600}.meta .no{color:var(--red);font-weight:600}
+.more{padding:0 0 20px 18px;border-left:3px solid var(--ink);margin-bottom:18px;font-size:16px}
+h2{font-size:14px;font-weight:600;margin:18px 0 4px;color:var(--soft)}.more h2:first-child{margin-top:0}
+blockquote{margin:0 0 12px}p{margin:0}
+a{color:inherit;text-underline-offset:3px}
+.go{display:block;padding:7px 0}
+.wrap{display:flex;flex-wrap:wrap;gap:6px}
+#rest{width:100%;min-height:48px;text-align:center;border:2px solid var(--ink);margin-top:8px;font-weight:600}
+#posts>div{border-top:1px solid var(--line);padding:14px 0}#posts h2{margin-top:44px;padding-bottom:6px}
+#posts p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#start{padding-top:4vh}#start .go{font-size:20px;line-height:1.35;padding:9px 0}
+#start h2{margin-top:36px;margin-bottom:10px}
+[hidden]{display:none!important}
+</style></head><body>
+<header>
+<input type="search" id="q" aria-label="Ask about your Cowboy" placeholder="Ask about your Cowboy" autocomplete="off" spellcheck="false" autofocus>
+<div class="bar"><span id="say" role="status"></span><label><input type="checkbox" id="c3" checked>Only what fits the C3</label></div>
+<div id="tags" role="group" aria-label="Narrow down by tag"></div>
+</header>
+<main>
+<section id="start"><h2>For example, in English or German</h2><div id="examples"></div><h2>Or look around</h2><div class="wrap" id="parts"></div></section>
+<section id="list"></section><button id="rest" hidden></button><section id="posts"></section>
+</main>
+<script>{
+const EXAMPLES=["Akku lädt nicht","bike switches off on bumps","Drehmoment Hinterrad Muttern","unlock without a phone","Riemen quietscht","which brake pads fit"];
+const PARTS=["battery","motor","belt","brakes","rear-wheel","torque-sensor","lights","tyres","app","bluetooth","firmware","untamed","warranty","spare-part"];
+const FITS={confirmed:["Confirmed for the C3","yes"],likely:["Probably fits the C3",""],unverified:["Not sure for the C3",""],no:["Other model, not the C3",""]};
+const KIND={measurement:"Measured",official:"From Cowboy",vendor:"From a shop",code:"From software",community:"From riders"};
+const LINK={causes:["Causes","Caused by"],fixes:["Fixes","Fixed by"],diagnoses:["Helps to diagnose","Diagnosed by"],contradicts:["Disagrees","Disagrees"],supports:["Supports","Supported by"],part_of:["Part of","Includes"],requires:["Needs","Needed for"],replaces:["Replaces","Replaced by"],about:["See also","See also"]};
+const FIRST=12, $=i=>document.getElementById(i);
+const el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.append(...k);return e};
+const name=t=>t.replace(/-/g," ");
+let state, asked=0, timer, stop;
+
+const read=()=>{const p=new URLSearchParams(location.search);return {q:p.get("q")||"",tags:p.getAll("tag"),all:p.has("all"),id:p.get("id")||""}};
+const params=s=>{const p=new URLSearchParams();if(s.q)p.set("q",s.q);for(const t of s.tags)p.append("tag",t);if(s.all)p.set("all","1");if(s.id)p.set("id",s.id);return p};
+function go(change,keep){           // keep: typing only replaces the entry, so that Back leads to the last search
+  state={...state,id:"",...change};const u="?"+params(state);
+  if(keep)history.replaceState(null,"",u);else if(u!==(location.search||"?"))history.pushState(null,"",u);
+  if(!keep)scrollTo(0,0);
+  show();
+}
+async function get(path,signal){const r=await fetch(path,{signal});if(!r.ok)throw Error((await r.json()).error);return r.json()}
+
+async function show(wait=0){
+  if($("q").value.trim()!==state.q)$("q").value=state.q;
+  $("c3").checked=!state.all;
+  const me=++asked;clearTimeout(timer);stop?.abort();stop=new AbortController();const signal=stop.signal;
+  const empty=!state.q&&!state.tags.length&&!state.id;
+  $("start").hidden=!empty;
+  if(empty){$("say").textContent="";draw({facts:[],passages:[]});return}
+  const slow=setTimeout(()=>{if(me===asked)$("say").textContent="Getting the search ready, about 15 seconds"},1500);
+  try{
+    if(state.id){
+      const f=await get("/api/fact?id="+encodeURIComponent(state.id),signal);if(me!==asked)return;
+      draw({facts:[f],passages:[]});$("say").textContent="One fact";$("list").firstChild.open=true;return}
+    const p=params(state);p.set("fast","1");
+    const r=await get("/api/search?"+p,signal);if(me!==asked)return;
+    draw(r);const n=r.facts.length,done=()=>$("say").textContent=!n?"Nothing found":state.q?`Best ${n} facts`:n<200?`${n} facts`:"The 200 best backed facts";
+    if(!state.q||n<2)return done();
+    $("say").textContent="Sorting the best to the top";
+    timer=setTimeout(async()=>{
+      try{p.delete("fast");const s=await get("/api/search?"+p,signal);if(me!==asked)return;
+        if(!document.querySelector("#list details[open]")&&scrollY<200)draw(s);       // never move what someone is reading
+        done()}catch(e){fail(e,me)}},500);
+  }catch(e){fail(e,me)}finally{clearTimeout(slow)}
+}
+const fail=(e,me)=>{if(e.name!=="AbortError"&&me===asked)$("say").textContent=e instanceof TypeError?"No connection. Start it again with: kb.py view":"Problem: "+e.message};
+
+function draw({facts,passages}){
+  $("list").replaceChildren(...facts.map(card));
+  [...$("list").children].slice(FIRST).forEach(e=>e.hidden=true);
+  $("rest").hidden=facts.length<=FIRST;$("rest").textContent=`Show ${facts.length-FIRST} more`;
+  $("posts").replaceChildren(...(passages.length?[el("h2",{textContent:"From the original posts"}),...passages.map(post)]:[]));
+  const n={};for(const f of facts)for(const t of f.tags)n[t]=(n[t]||0)+1;
+  const useful=Object.entries(n).filter(([t,c])=>c>1&&c<=facts.length*.8&&!state.tags.includes(t)&&!/^c[1-4]/.test(t)).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(state.id){const b=el("button",{className:"tag",textContent:"← All results"});b.onclick=()=>go({});$("tags").replaceChildren(...(state.q||state.tags.length?[b]:[]));return}
+  $("tags").replaceChildren(...state.tags.map(t=>tag(t)),...useful.map(([t,c])=>tag(t,c)));
+}
+function tag(t,n){
+  const on=state.tags.includes(t),b=el("button",{className:"tag"},name(t),n?el("small",{textContent:" "+n}):"",on?" ×":"");
+  b.ariaPressed=on;if(on)b.ariaLabel=`Remove ${name(t)}`;
+  b.onclick=()=>go({tags:on?state.tags.filter(x=>x!==t):[...state.tags,t]});return b}
+function meta(f){
+  const [fits,look]=FITS[f.c3],[kind,count]=f.trust.split(", ");
+  return el("span",{className:"meta"},el("span",{className:look,textContent:fits}),` · ${KIND[kind]}, ${count}`,...(f.contradicted_by?[" · ",el("span",{className:"no",textContent:"Disputed"})]:[]))}
+function card(f){
+  const d=el("details",{},el("summary",{},el("b",{textContent:f.fact}),meta(f))),box=el("div",{className:"more",textContent:"Loading"});
+  d.append(box);
+  d.ontoggle=async()=>{if(!d.open||d.dataset.got)return;d.dataset.got=1;
+    try{box.replaceChildren(...more(f.evidence?f:await get("/api/fact?id="+f.id)))}catch(e){delete d.dataset.got;box.textContent="Could not load this. Close and open it to try again."}};
+  return d}
+const from=s=>{const a=el("a",{textContent:s.title||s.source||s.src,target:"_blank",rel:"noreferrer"});if(/^https?:/.test(s.url||""))a.href=s.url;return el("span",{className:"meta"},a,s.date?` · ${s.date.slice(0,10)}`:"")};
+const other=x=>{const b=el("button",{className:"go",textContent:x.fact});b.onclick=()=>go({id:x.id});return b};
+function more(f){
+  const out=[],groups={};
+  for(const x of f.links)(groups[(LINK[x.relation]||["See also","See also"])[x.direction==="this -> other"?0:1]]??=[]).push(x);
+  if(groups.Disagrees){out.push(el("h2",{textContent:"Others disagree"}),...groups.Disagrees.map(other));delete groups.Disagrees}
+  out.push(el("h2",{textContent:"Where it comes from"}),...f.evidence.map(e=>el("blockquote",{},e.quote?el("p",{textContent:`“${e.quote}”`}):"",from(e))));
+  if(f.data)out.push(el("h2",{textContent:"Details"}),el("p",{textContent:Object.entries(f.data).map(([k,v])=>`${name(k.replace(/_/g," "))}: ${typeof v==="object"?JSON.stringify(v):v}`).join(" · ")}));
+  for(const [k,v] of Object.entries(groups))out.push(el("h2",{textContent:k}),...v.map(other));
+  if(f.close_in_meaning.length)out.push(el("h2",{textContent:"Similar"}),...f.close_in_meaning.slice(0,4).map(other));
+  out.push(el("h2",{textContent:"Tags"}),el("div",{className:"wrap"},...f.tags.map(t=>{const b=el("button",{className:"tag",textContent:name(t)});b.onclick=()=>go({q:"",tags:[t]});return b})));
+  return out}
+const post=p=>el("div",{},el("p",{textContent:p.text}),from(p));
+
+$("rest").onclick=()=>{for(const e of $("list").children)e.hidden=false;const f=$("list").children[FIRST];$("rest").hidden=true;f.querySelector("summary").focus()};
+let typing;
+$("q").oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>go({q:$("q").value.trim()},!!state.q),250)};
+$("q").onkeydown=e=>{if(e.key==="Enter"){clearTimeout(typing);go({q:$("q").value.trim()},!!state.q);$("q").blur()}};
+$("c3").onchange=()=>go({all:!$("c3").checked});
+addEventListener("keydown",e=>{if(e.key==="/"&&document.activeElement!==$("q")){e.preventDefault();$("q").focus();$("q").select()}});
+addEventListener("popstate",()=>{state=read();show()});
+$("examples").append(...EXAMPLES.map(t=>{const b=el("button",{className:"go",textContent:t});b.onclick=()=>go({q:t});return b}));
+$("parts").append(...PARTS.map(t=>{const b=el("button",{className:"tag",textContent:name(t)});b.onclick=()=>go({tags:[t]});return b}));
+state=read();show();
+}</script></body></html>

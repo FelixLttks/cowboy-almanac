@@ -1,0 +1,14 @@
+[project]
+name = "cowboy-almanac"
+version = "1.0.0"
+description = "Sourced facts about Cowboy e-bikes, searchable by meaning"
+requires-python = "==3.12.*"
+dependencies = ["txtai[graph]", "mcp>=1.9,<2", "huggingface-hub", "torch>=2.6", "sentencepiece", "protobuf"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Cowboy Almanac: {{FACTS}} sourced facts about Cowboy e-bikes</title>
+<meta name="description" content="Search {{FACTS}} facts about Cowboy e-bikes: repairs, part numbers, torque values, faults, firmware and Modbus registers. Every fact links to its source.">
+<meta property="og:title" content="Cowboy Almanac">
+<meta property="og:description" content="{{FACTS}} facts about Cowboy e-bikes, each with its source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23d0103f'/%3E%3Cpath d='M4 4h8M4 8h8M4 12h5' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/minisearch@7.3.0/dist/umd/index.js" integrity="sha256-moVuMXxReMC2JrFXcQZPjL64DLwKeCBGMKRoJ9TDHEQ=" crossorigin="anonymous"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="./">Cowboy Almanac</a>
+  <nav><a href="#install">Install</a><a href="#mcp">MCP</a><a href="https://github.com/FelixLttks/cowboy-almanac">GitHub</a></nav>
+</header>
+
+<main>
+  <h1>{{FACTS}} facts about Cowboy&nbsp;e-bikes</h1>
+  <p class="lead">Repairs, part numbers, torque values, faults, firmware. Collected from {{THREADS}} Reddit threads and {{DOCUMENTS}} manuals, shop pages, tutorials and code projects. Every fact links to its source.</p>
+
+  <div class="search">
+    <input type="search" id="q" aria-label="Search the facts" placeholder="Try “belt noise” or “rear nut torque”" autocomplete="off" spellcheck="false">
+    <div class="bar"><span id="say" role="status">Loading the facts</span><label><input type="checkbox" id="c3">Only what fits the Cowboy 3</label></div>
+    <div id="tags" role="group" aria-label="Narrow down by tag"></div>
+  </div>
+
+  <section id="index" aria-label="All tags"></section>
+  <section id="list" aria-label="Results"></section>
+  <button id="rest" type="button" hidden></button>
+  <noscript><p>The search needs JavaScript. The facts are also in <a href="https://github.com/FelixLttks/cowboy-almanac/blob/main/data/facts.jsonl">one plain file</a>.</p></noscript>
+</main>
+
+<section class="install" id="install">
+  <div class="inner">
+    <h2>Want better results?</h2>
+    <p class="lead">This page matches words. The version on your computer searches by meaning, in English or German, and gives your AI agent the same access.</p>
+    <ol>
+      <li>
+        <h3>Install</h3>
+        <div class="code"><pre><code>git clone https://github.com/FelixLttks/cowboy-almanac.git
+cd cowboy-almanac
+uv run tools/kb.py setup</code></pre></div>
+        <p>Needs Git, <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and about 3&nbsp;GB of disk space. No account, no API key.</p>
+      </li>
+      <li>
+        <h3>Ask</h3>
+        <div class="code"><pre><code>uv run tools/kb.py search "bike dies on bumps"</code></pre></div>
+        <p>Or open the search page on your computer:</p>
+        <div class="code"><pre><code>uv run tools/kb.py view</code></pre></div>
+      </li>
+      <li id="mcp">
+        <h3>Connect your agent (MCP)</h3>
+        <p>Claude Code, from inside the folder:</p>
+        <div class="code"><pre><code>claude mcp add cowboy-almanac -- uv run --directory "$PWD" tools/mcp_server.py</code></pre></div>
+        <p>Any other MCP client, with your own path:</p>
+        <div class="code"><pre><code>{
+  "mcpServers": {
+    "cowboy-almanac": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/cowboy-almanac", "tools/mcp_server.py"]
+    }
+  }
+}</code></pre></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <p>Facts come from <a href="https://www.reddit.com/r/cowboybikes/">r/cowboybikes</a>, <a href="https://help.cowboy.com">help.cowboy.com</a>, <a href="https://cowboy.com">cowboy.com</a>, <a href="https://cowboy.tools">cowboy.tools</a>, <a href="https://www.cowboybikeservice.dk">Cowboy Bike Service Copenhagen</a>, the <a href="https://cowboyrepairwiki.notion.site/Cowboy-3-Service-Wiki-e3ae078de46a82169355812f07ef186e">C3 Service Wiki</a>, <a href="https://github.com/Imaginous/Cowboy_Untamed">Cowboy Untamed</a> and <a href="https://github.com/FelixLttks/cowboy-almanac#sources">others</a>.</p>
+  <p>Not affiliated with Cowboy. Many facts are single reports from riders, so check the source before you work on brakes, battery or motor.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cowboy-almanac": {
+      "command": "uv",
+      "args": ["run", "tools/mcp_server.py"]
+    }
+  }
+}
