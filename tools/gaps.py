@@ -117,7 +117,11 @@ def main(args):
         for g in months(kb.KB().sources.values(), time.strftime("%Y-%m")):
             print(f"{g['month']}  {g['posts']:4} posts, usually {g['usual'][0]:.0f}; {g['comments']:5} comments, usually {g['usual'][1]:.0f}")
         return
-    found = list(gaps(kb.KB()))
+    db = kb.KB()
+    unknown = [a for a in args if args[0] != "list" and not any(i == a or i.startswith(a + "/") for i in db.sources)]
+    if unknown:
+        sys.exit("no such source: " + " ".join(unknown) + "  (posts are written reddit/ID)")
+    found = list(gaps(db))
     if not args:
         for (read, reddit), n in sorted(collections.Counter((g["read"], g["source"].startswith("reddit/")) for g in found).items()):
             print(f"{n:6} details in {'posts' if reddit else 'documents'} {'marked as read' if read else 'not read yet'}")

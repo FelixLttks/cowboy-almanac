@@ -94,6 +94,11 @@ class Facts(unittest.TestCase):
         finally:
             KB.save, KB.done = saved, done
 
+    def test_unknown_source_is_no_empty_result(self):
+        with self.assertRaises(SystemExit) as e:
+            gaps.main(["1uln67r"])
+        self.assertIn("no such source: 1uln67r", str(e.exception))
+
     def test_missing_months_are_noticed(self):
         full = [{"id": f"reddit/{y}{m}{n}", "date": f"{y}-{m:02}-01"} for y in (2024, 2025) for m in range(1, 13) for n in range(9)]
         self.assertEqual(gaps.months(full, "2025-12"), [])
@@ -380,10 +385,12 @@ class Search(unittest.TestCase):
 
     def test_searching_while_an_index_is_built(self):
         """Unsaved changes of a build neither lock the index for others nor show up in it."""
+        before = KB.ranked("Rad an Freunde verleihen")
+        self.assertIn("f4554b28e", before[:5])
         with KB.editable("asks") as e:
             e.upsert([("new#0", {"text": "Rad an Freunde verleihen"})])
             other = store.KB()
-            self.assertEqual(other.ranked("Rad an Freunde verleihen")[0], "f4554b28e")
+            self.assertEqual(other.ranked("Rad an Freunde verleihen"), before)
             self.assertNotIn("new#0", [h["id"] for h in other.engine("asks").search("Rad an Freunde verleihen", 5)])
 
     def test_numbers(self):

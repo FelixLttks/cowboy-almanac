@@ -1,6 +1,6 @@
 # Cowboy Almanac
 
-5,360 facts about Cowboy e-bikes: repairs, part numbers, torque values, faults, firmware, Modbus registers. Each fact is one short statement with tags and a link to where it comes from.
+5,588 facts about Cowboy e-bikes: repairs, part numbers, torque values, faults, firmware, Modbus registers. Each fact is one short statement with tags and a link to where it comes from.
 
 **Search it in your browser: https://felixlttks.github.io/cowboy-almanac/**
 
@@ -76,7 +76,7 @@ Everything is in [`data/facts.jsonl`](data/facts.jsonl), one JSON object per lin
 
 | Source | Used | Facts |
 |---|---|---|
-| [r/cowboybikes](https://www.reddit.com/r/cowboybikes/) on Reddit, 2019 to 2026 | 2,217 threads | 3,482 |
+| [r/cowboybikes](https://www.reddit.com/r/cowboybikes/) on Reddit, 2019 to 2026 | 2,314 threads | 3,710 |
 | [ASI BAC parameter dictionary](https://support.acceleratedsystems.com/BAC6/reference/parameter_dictionary/) | 1 page | 513 |
 | [Cowboy Help Center](https://help.cowboy.com) | 117 articles | 369 |
 | [Cowboy shop](https://cowboy.com) | 305 pages | 316 |
